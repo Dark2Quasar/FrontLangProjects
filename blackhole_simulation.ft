@@ -1,0 +1,152 @@
+include "std:gui"
+
+include "std:game"
+
+include "std:math"
+
+include "std:string"
+
+fn main() -> Int:
+    let window_w = 960
+    let window_h = 640
+    gui_init_window(window_w, window_h, "FrontLang - Black Hole Light Simulation")
+    let center_x = 360
+    let center_y = 350
+    let light_count = 64
+    let light_angles = array_new(light_count, to_float(0))
+    let light_radii = array_new(light_count, to_float(0))
+    let index = 0
+    while index < light_count:
+        light_angles[index] = to_float(index) * 2.39996
+        light_radii[index] = to_float(75 + (index * 47) % 205)
+        index = index + 1
+    let playing = true
+    let running = true
+    let elapsed = to_float(0)
+    let captured = 0
+    let space_was_down = false
+    let restart_was_down = false
+    while running and not gui_window_should_close():
+        gui_poll_events()
+        gui_begin_frame()
+        let dt = gui_get_delta_time()
+        if dt > 0.05:
+            dt = 0.05
+        let mouse_x = gui_get_mouse_x()
+        let mouse_y = gui_get_mouse_y()
+        let mouse_clicked = gui_is_mouse_clicked()
+        let space_down = gui_is_key_down(KEY_SPACE)
+        let restart_down = gui_is_key_down(KEY_R)
+        if gui_is_key_down(KEY_ESCAPE):
+            running = false
+        if mouse_clicked:
+            if mouse_y >= 82 and mouse_y <= 124:
+                if mouse_x >= 720 and mouse_x <= 790:
+                    playing = true
+                elif mouse_x >= 800 and mouse_x <= 870:
+                    playing = false
+                elif mouse_x >= 880 and mouse_x <= 950:
+                    elapsed = to_float(0)
+                    captured = 0
+                    index = 0
+                    while index < light_count:
+                        light_angles[index] = to_float(index) * 2.39996
+                        light_radii[index] = to_float(75 + (index * 47) % 205)
+                        index = index + 1
+        if space_down and not space_was_down:
+            playing = not playing
+        if restart_down and not restart_was_down:
+            elapsed = to_float(0)
+            captured = 0
+            index = 0
+            while index < light_count:
+                light_angles[index] = to_float(index) * 2.39996
+                light_radii[index] = to_float(75 + (index * 47) % 205)
+                index = index + 1
+        space_was_down = space_down
+        restart_was_down = restart_down
+        if playing:
+            elapsed = elapsed + dt
+            index = 0
+            while index < light_count:
+                let radius = light_radii[index]
+                light_radii[index] = radius - (to_float(12) + to_float(420) / (radius + to_float(18))) * dt
+                light_angles[index] = light_angles[index] + (0.55 + to_float(34) / (radius + to_float(10))) * dt
+                if light_radii[index] < to_float(54):
+                    captured = captured + 1
+                    light_radii[index] = to_float(270)
+                    light_angles[index] = light_angles[index] + 1.7
+                index = index + 1
+        gui_clear(color_rgb(6, 9, 20))
+        gui_draw_text("GRAVITY WELL", 28, 22, 2, color_rgb(224, 235, 255))
+        gui_draw_text("A visual model of light spiraling toward an event horizon", 30, 55, 1, color_rgb(128, 151, 183))
+        let star = 0
+        while star < 90:
+            let star_x = (star * 137 + 41) % 675
+            let star_y = (star * 83 + 17) % 555 + 60
+            let star_size = 1
+            if star % 9 == 0:
+                star_size = 2
+            gui_draw_circle(star_x, star_y, star_size, color_rgb(95, 116, 150))
+            star = star + 1
+        let disk_point = 0
+        while disk_point < 100:
+            let angle = to_float(disk_point) * 0.06283 + elapsed * 0.12
+            let disk_x = center_x + to_int(cos(angle) * to_float(150))
+            let disk_y = center_y + to_int(sin(angle) * to_float(57))
+            gui_draw_circle(disk_x, disk_y, 4, color_rgb(99, 49, 40))
+            gui_draw_circle(disk_x, disk_y, 2, color_rgb(244, 139, 73))
+            disk_point = disk_point + 1
+        disk_point = 0
+        while disk_point < 76:
+            let angle = to_float(disk_point) * 0.08267 - elapsed * 0.18
+            let disk_x = center_x + to_int(cos(angle) * to_float(106))
+            let disk_y = center_y + to_int(sin(angle) * to_float(39))
+            gui_draw_circle(disk_x, disk_y, 3, color_rgb(255, 202, 112))
+            disk_point = disk_point + 1
+        index = 0
+        while index < light_count:
+            let angle = light_angles[index]
+            let radius = light_radii[index]
+            let ray_x = center_x + to_int(cos(angle) * radius)
+            let ray_y = center_y + to_int(sin(angle) * radius * 0.72)
+            gui_draw_circle(ray_x, ray_y, 5, color_rgb(73, 113, 172))
+            gui_draw_circle(ray_x, ray_y, 2, color_rgb(194, 225, 255))
+            index = index + 1
+        gui_draw_circle(center_x, center_y, 57, color_rgb(109, 58, 44))
+        gui_draw_circle(center_x, center_y, 50, color_rgb(255, 176, 97))
+        gui_draw_circle(center_x, center_y, 43, color_rgb(6, 7, 13))
+        gui_draw_circle(center_x - 8, center_y - 11, 3, color_rgb(19, 23, 34))
+        gui_draw_text("EVENT HORIZON", center_x - 67, center_y + 68, 1, color_rgb(189, 202, 222))
+        gui_draw_rect(700, 70, 250, 500, color_rgb(14, 20, 35))
+        gui_draw_text("CONTROLS", 720, 30, 1, color_rgb(134, 187, 255))
+        gui_draw_rect(720, 82, 70, 42, color_rgb(30, 117, 104))
+        gui_draw_rect(800, 82, 70, 42, color_rgb(117, 77, 42))
+        gui_draw_rect(880, 82, 70, 42, color_rgb(69, 78, 105))
+        gui_draw_text("PLAY", 735, 96, 1, color_white())
+        gui_draw_text("PAUSE", 811, 96, 1, color_white())
+        gui_draw_text("RESET", 891, 96, 1, color_white())
+        gui_draw_text("SPACE  play / pause", 720, 148, 1, color_rgb(174, 190, 215))
+        gui_draw_text("R      restart", 720, 174, 1, color_rgb(174, 190, 215))
+        gui_draw_text("ESC    quit", 720, 200, 1, color_rgb(174, 190, 215))
+        gui_draw_line(720, 235, 930, 235, color_rgb(45, 59, 82))
+        gui_draw_text("SIMULATION", 720, 255, 1, color_rgb(134, 187, 255))
+        gui_draw_text("STATE", 720, 289, 1, color_rgb(127, 145, 172))
+        if playing:
+            gui_draw_text("LIGHT IN-FALL", 720, 311, 1, color_rgb(108, 236, 190))
+        else:
+            gui_draw_text("PAUSED", 720, 311, 1, color_rgb(255, 202, 112))
+        gui_draw_text("CAPTURED", 720, 352, 1, color_rgb(127, 145, 172))
+        gui_draw_text(int_to_string(captured), 720, 375, 2, color_rgb(255, 178, 109))
+        gui_draw_text("TIME", 830, 352, 1, color_rgb(127, 145, 172))
+        gui_draw_text(int_to_string(to_int(elapsed)) + " s", 830, 375, 2, color_rgb(224, 235, 255))
+        gui_draw_line(720, 425, 930, 425, color_rgb(45, 59, 82))
+        gui_draw_text("WHAT YOU'RE SEEING", 720, 445, 1, color_rgb(134, 187, 255))
+        gui_draw_text("Light circles inward as", 720, 478, 1, color_rgb(174, 190, 215))
+        gui_draw_text("gravity bends its path.", 720, 501, 1, color_rgb(174, 190, 215))
+        gui_draw_text("The dark disk marks the", 720, 524, 1, color_rgb(174, 190, 215))
+        gui_draw_text("event horizon boundary.", 720, 547, 1, color_rgb(174, 190, 215))
+        gui_draw_text("Illustrative 2D visualization, not a physical simulation", 28, 610, 1, color_rgb(105, 121, 148))
+        gui_end_frame()
+    gui_close_window()
+    return 0
