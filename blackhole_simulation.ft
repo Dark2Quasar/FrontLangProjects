@@ -6,10 +6,35 @@ include "std:math"
 
 include "std:string"
 
+fn canvas_x(value: Int, scale: Float, offset_x: Int) -> Int:
+    return offset_x + to_int(to_float(value) * scale)
+
+fn canvas_y(value: Int, scale: Float, offset_y: Int) -> Int:
+    return offset_y + to_int(to_float(value) * scale)
+
+fn canvas_size(value: Int, scale: Float) -> Int:
+    let size = to_int(to_float(value) * scale)
+    if size < 1:
+        size = 1
+    return size
+
+fn canvas_draw_circle(x: Int, y: Int, radius: Int, color: Color, scale: Float, offset_x: Int, offset_y: Int):
+    gui_draw_circle(canvas_x(x, scale, offset_x), canvas_y(y, scale, offset_y), canvas_size(radius, scale), color)
+
+fn canvas_draw_line(x1: Int, y1: Int, x2: Int, y2: Int, color: Color, scale: Float, offset_x: Int, offset_y: Int):
+    gui_draw_line(canvas_x(x1, scale, offset_x), canvas_y(y1, scale, offset_y), canvas_x(x2, scale, offset_x), canvas_y(y2, scale, offset_y), color)
+
+fn canvas_draw_rect(x: Int, y: Int, width: Int, height: Int, color: Color, scale: Float, offset_x: Int, offset_y: Int):
+    gui_draw_rect(canvas_x(x, scale, offset_x), canvas_y(y, scale, offset_y), canvas_size(width, scale), canvas_size(height, scale), color)
+
+fn canvas_draw_text(text: String, x: Int, y: Int, size: Int, color: Color, scale: Float, offset_x: Int, offset_y: Int):
+    gui_draw_text(text, canvas_x(x, scale, offset_x), canvas_y(y, scale, offset_y), canvas_size(size, scale), color)
+
 fn main() -> Int:
     let window_w = 960
     let window_h = 640
-    gui_init_window(window_w, window_h, "FrontLang - Black Hole Light Simulation")
+    let canvas_auto_size = true
+    gui_init_window(window_w, window_h, "FrontLang - Ton 618 Black Hole Simulation")
     let center_x = 360
     let center_y = 350
     let light_count = 64
@@ -24,19 +49,56 @@ fn main() -> Int:
     let running = true
     let elapsed = to_float(0)
     let captured = 0
+    let star_x = 555
+    let star_y = 205
+    let star_dragging = false
     let space_was_down = false
     let restart_was_down = false
     while running and not gui_window_should_close():
         gui_poll_events()
         gui_begin_frame()
+        let viewport_w = gui_get_window_width()
+        let viewport_h = gui_get_window_height()
+        if viewport_w < 1:
+            viewport_w = 1
+        if viewport_h < 1:
+            viewport_h = 1
+        let scale_x = to_float(viewport_w) / to_float(window_w)
+        let scale_y = to_float(viewport_h) / to_float(window_h)
+        let canvas_scale = to_float(1)
+        let offset_x = 0
+        let offset_y = 0
+        if canvas_auto_size:
+            canvas_scale = scale_x
+            if scale_y < canvas_scale:
+                canvas_scale = scale_y
+            offset_x = to_int((to_float(viewport_w) - to_float(window_w) * canvas_scale) / 2.0)
+            offset_y = to_int((to_float(viewport_h) - to_float(window_h) * canvas_scale) / 2.0)
         let dt = gui_get_delta_time()
         if dt > 0.05:
             dt = 0.05
         let mouse_x = gui_get_mouse_x()
         let mouse_y = gui_get_mouse_y()
+        if canvas_auto_size:
+            mouse_x = to_int(to_float(mouse_x - offset_x) / canvas_scale)
+            mouse_y = to_int(to_float(mouse_y - offset_y) / canvas_scale)
         let mouse_clicked = gui_is_mouse_clicked()
+        let mouse_down = gui_is_mouse_button_down(0)
         let space_down = gui_is_key_down(KEY_SPACE)
         let restart_down = gui_is_key_down(KEY_R)
+        if mouse_down and not star_dragging:
+            let star_dx = mouse_x - star_x
+            let star_dy = mouse_y - star_y
+            if star_dx * star_dx + star_dy * star_dy <= 24 * 24:
+                star_dragging = true
+        if star_dragging:
+            if mouse_down:
+                if mouse_x >= 24 and mouse_x <= 675:
+                    star_x = mouse_x
+                if mouse_y >= 82 and mouse_y <= 585:
+                    star_y = mouse_y
+            else:
+                star_dragging = false
         if gui_is_key_down(KEY_ESCAPE):
             running = false
         if mouse_clicked:
@@ -78,75 +140,93 @@ fn main() -> Int:
                     light_angles[index] = light_angles[index] + 1.7
                 index = index + 1
         gui_clear(color_rgb(6, 9, 20))
-        gui_draw_text("GRAVITY WELL", 28, 22, 2, color_rgb(224, 235, 255))
-        gui_draw_text("A visual model of light spiraling toward an event horizon", 30, 55, 1, color_rgb(128, 151, 183))
+        canvas_draw_text("TON 618  /  GRAVITY WELL", 28, 22, 2, color_rgb(224, 235, 255), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("A supermassive black hole and its blazing accretion disk", 30, 55, 1, color_rgb(128, 151, 183), canvas_scale, offset_x, offset_y)
         let star = 0
         while star < 90:
-            let star_x = (star * 137 + 41) % 675
-            let star_y = (star * 83 + 17) % 555 + 60
-            let star_size = 1
+            let background_x = (star * 137 + 41) % 675
+            let background_y = (star * 83 + 17) % 555 + 60
+            let background_size = 1
             if star % 9 == 0:
-                star_size = 2
-            gui_draw_circle(star_x, star_y, star_size, color_rgb(95, 116, 150))
+                background_size = 2
+            canvas_draw_circle(background_x, background_y, background_size, color_rgb(95, 116, 150), canvas_scale, offset_x, offset_y)
             star = star + 1
-        let disk_point = 0
-        while disk_point < 100:
-            let angle = to_float(disk_point) * 0.06283 + elapsed * 0.12
-            let disk_x = center_x + to_int(cos(angle) * to_float(150))
-            let disk_y = center_y + to_int(sin(angle) * to_float(57))
-            gui_draw_circle(disk_x, disk_y, 4, color_rgb(99, 49, 40))
-            gui_draw_circle(disk_x, disk_y, 2, color_rgb(244, 139, 73))
-            disk_point = disk_point + 1
-        disk_point = 0
-        while disk_point < 76:
-            let angle = to_float(disk_point) * 0.08267 - elapsed * 0.18
-            let disk_x = center_x + to_int(cos(angle) * to_float(106))
-            let disk_y = center_y + to_int(sin(angle) * to_float(39))
-            gui_draw_circle(disk_x, disk_y, 3, color_rgb(255, 202, 112))
-            disk_point = disk_point + 1
+        let disk_ring = 0
+        while disk_ring < 9:
+            let radius_x = 88 + disk_ring * 12
+            let radius_y = 32 + disk_ring * 4
+            let disk_point = 0
+            while disk_point < 112:
+                let angle = to_float(disk_point) * 0.0561 + elapsed * (0.12 + to_float(disk_ring) * 0.012)
+                let disk_x = center_x + to_int(cos(angle) * to_float(radius_x))
+                let disk_y = center_y + to_int(sin(angle) * to_float(radius_y))
+                if disk_point % 14 < 4:
+                    canvas_draw_circle(disk_x, disk_y, 4, color_rgb(255, 207, 125), canvas_scale, offset_x, offset_y)
+                    canvas_draw_circle(disk_x, disk_y, 2, color_rgb(255, 244, 204), canvas_scale, offset_x, offset_y)
+                elif disk_ring < 3:
+                    canvas_draw_circle(disk_x, disk_y, 4, color_rgb(255, 132, 64), canvas_scale, offset_x, offset_y)
+                    canvas_draw_circle(disk_x, disk_y, 2, color_rgb(255, 188, 94), canvas_scale, offset_x, offset_y)
+                else:
+                    canvas_draw_circle(disk_x, disk_y, 3, color_rgb(197, 67, 45), canvas_scale, offset_x, offset_y)
+                    canvas_draw_circle(disk_x, disk_y, 2, color_rgb(255, 145, 72), canvas_scale, offset_x, offset_y)
+                disk_point = disk_point + 1
+            disk_ring = disk_ring + 1
         index = 0
         while index < light_count:
             let angle = light_angles[index]
             let radius = light_radii[index]
             let ray_x = center_x + to_int(cos(angle) * radius)
             let ray_y = center_y + to_int(sin(angle) * radius * 0.72)
-            gui_draw_circle(ray_x, ray_y, 5, color_rgb(73, 113, 172))
-            gui_draw_circle(ray_x, ray_y, 2, color_rgb(194, 225, 255))
+            canvas_draw_circle(ray_x, ray_y, 5, color_rgb(73, 113, 172), canvas_scale, offset_x, offset_y)
+            canvas_draw_circle(ray_x, ray_y, 2, color_rgb(194, 225, 255), canvas_scale, offset_x, offset_y)
             index = index + 1
-        gui_draw_circle(center_x, center_y, 57, color_rgb(109, 58, 44))
-        gui_draw_circle(center_x, center_y, 50, color_rgb(255, 176, 97))
-        gui_draw_circle(center_x, center_y, 43, color_rgb(6, 7, 13))
-        gui_draw_circle(center_x - 8, center_y - 11, 3, color_rgb(19, 23, 34))
-        gui_draw_text("EVENT HORIZON", center_x - 67, center_y + 68, 1, color_rgb(189, 202, 222))
-        gui_draw_rect(700, 70, 250, 500, color_rgb(14, 20, 35))
-        gui_draw_text("CONTROLS", 720, 30, 1, color_rgb(134, 187, 255))
-        gui_draw_rect(720, 82, 70, 42, color_rgb(30, 117, 104))
-        gui_draw_rect(800, 82, 70, 42, color_rgb(117, 77, 42))
-        gui_draw_rect(880, 82, 70, 42, color_rgb(69, 78, 105))
-        gui_draw_text("PLAY", 735, 96, 1, color_white())
-        gui_draw_text("PAUSE", 811, 96, 1, color_white())
-        gui_draw_text("RESET", 891, 96, 1, color_white())
-        gui_draw_text("SPACE  play / pause", 720, 148, 1, color_rgb(174, 190, 215))
-        gui_draw_text("R      restart", 720, 174, 1, color_rgb(174, 190, 215))
-        gui_draw_text("ESC    quit", 720, 200, 1, color_rgb(174, 190, 215))
-        gui_draw_line(720, 235, 930, 235, color_rgb(45, 59, 82))
-        gui_draw_text("SIMULATION", 720, 255, 1, color_rgb(134, 187, 255))
-        gui_draw_text("STATE", 720, 289, 1, color_rgb(127, 145, 172))
+        let photon_point = 0
+        while photon_point < 120:
+            let photon_angle = to_float(photon_point) * 0.05236 + elapsed * 0.08
+            let photon_x = center_x + to_int(cos(photon_angle) * to_float(51))
+            let photon_y = center_y + to_int(sin(photon_angle) * to_float(51))
+            canvas_draw_circle(photon_x, photon_y, 4, color_rgb(255, 149, 73), canvas_scale, offset_x, offset_y)
+            canvas_draw_circle(photon_x, photon_y, 2, color_rgb(255, 226, 161), canvas_scale, offset_x, offset_y)
+            photon_point = photon_point + 1
+        canvas_draw_circle(center_x, center_y, 48, color_rgb(5, 6, 12), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(center_x, center_y, 42, color_rgb(1, 2, 7), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(center_x - 8, center_y - 11, 3, color_rgb(19, 23, 34), canvas_scale, offset_x, offset_y)
+        if star_dragging:
+            canvas_draw_circle(star_x, star_y, 22, color_rgb(255, 236, 178), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(star_x, star_y, 17, color_rgb(103, 56, 38), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(star_x, star_y, 12, color_rgb(247, 133, 71), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(star_x, star_y, 8, color_rgb(255, 207, 127), canvas_scale, offset_x, offset_y)
+        canvas_draw_circle(star_x, star_y, 4, color_rgb(255, 249, 219), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("EVENT HORIZON", center_x - 67, center_y + 68, 1, color_rgb(189, 202, 222), canvas_scale, offset_x, offset_y)
+        canvas_draw_rect(700, 70, 250, 500, color_rgb(14, 20, 35), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("CONTROLS", 720, 30, 1, color_rgb(134, 187, 255), canvas_scale, offset_x, offset_y)
+        canvas_draw_rect(720, 82, 70, 42, color_rgb(30, 117, 104), canvas_scale, offset_x, offset_y)
+        canvas_draw_rect(800, 82, 70, 42, color_rgb(117, 77, 42), canvas_scale, offset_x, offset_y)
+        canvas_draw_rect(880, 82, 70, 42, color_rgb(69, 78, 105), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("PLAY", 735, 96, 1, color_white(), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("PAUSE", 811, 96, 1, color_white(), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("RESET", 891, 96, 1, color_white(), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("SPACE  play / pause", 720, 148, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("R      restart", 720, 174, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("ESC    quit", 720, 200, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("Drag the star with mouse", 720, 224, 1, color_rgb(255, 207, 127), canvas_scale, offset_x, offset_y)
+        canvas_draw_line(720, 250, 930, 250, color_rgb(45, 59, 82), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("SIMULATION", 720, 270, 1, color_rgb(134, 187, 255), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("STATE", 720, 304, 1, color_rgb(127, 145, 172), canvas_scale, offset_x, offset_y)
         if playing:
-            gui_draw_text("LIGHT IN-FALL", 720, 311, 1, color_rgb(108, 236, 190))
+            canvas_draw_text("LIGHT IN-FALL", 720, 326, 1, color_rgb(108, 236, 190), canvas_scale, offset_x, offset_y)
         else:
-            gui_draw_text("PAUSED", 720, 311, 1, color_rgb(255, 202, 112))
-        gui_draw_text("CAPTURED", 720, 352, 1, color_rgb(127, 145, 172))
-        gui_draw_text(int_to_string(captured), 720, 375, 2, color_rgb(255, 178, 109))
-        gui_draw_text("TIME", 830, 352, 1, color_rgb(127, 145, 172))
-        gui_draw_text(int_to_string(to_int(elapsed)) + " s", 830, 375, 2, color_rgb(224, 235, 255))
-        gui_draw_line(720, 425, 930, 425, color_rgb(45, 59, 82))
-        gui_draw_text("WHAT YOU'RE SEEING", 720, 445, 1, color_rgb(134, 187, 255))
-        gui_draw_text("Light circles inward as", 720, 478, 1, color_rgb(174, 190, 215))
-        gui_draw_text("gravity bends its path.", 720, 501, 1, color_rgb(174, 190, 215))
-        gui_draw_text("The dark disk marks the", 720, 524, 1, color_rgb(174, 190, 215))
-        gui_draw_text("event horizon boundary.", 720, 547, 1, color_rgb(174, 190, 215))
-        gui_draw_text("Illustrative 2D visualization, not a physical simulation", 28, 610, 1, color_rgb(105, 121, 148))
+            canvas_draw_text("PAUSED", 720, 326, 1, color_rgb(255, 202, 112), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("CAPTURED", 720, 367, 1, color_rgb(127, 145, 172), canvas_scale, offset_x, offset_y)
+        canvas_draw_text(int_to_string(captured), 720, 390, 2, color_rgb(255, 178, 109), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("TIME", 830, 367, 1, color_rgb(127, 145, 172), canvas_scale, offset_x, offset_y)
+        canvas_draw_text(int_to_string(to_int(elapsed)) + " s", 830, 390, 2, color_rgb(224, 235, 255), canvas_scale, offset_x, offset_y)
+        canvas_draw_line(720, 440, 930, 440, color_rgb(45, 59, 82), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("WHAT YOU'RE SEEING", 720, 460, 1, color_rgb(134, 187, 255), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("A blazing disk surrounds", 720, 488, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("the black hole. Drag the", 720, 511, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("star to explore the scene.", 720, 534, 1, color_rgb(174, 190, 215), canvas_scale, offset_x, offset_y)
+        canvas_draw_text("Ton 618-inspired 2D artwork, not a physical simulation", 28, 610, 1, color_rgb(105, 121, 148), canvas_scale, offset_x, offset_y)
         gui_end_frame()
     gui_close_window()
     return 0
