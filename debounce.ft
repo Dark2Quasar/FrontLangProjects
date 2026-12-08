@@ -1,0 +1,43 @@
+include "std:string"
+
+let debounce_delay_ms = 100
+let pending = false
+let pending_value = 0
+let last_input_ms = 0
+
+fn debounce_input(value: Int, now_ms: Int):
+    pending_value = value
+    last_input_ms = now_ms
+    pending = true
+
+fn debounce_poll(now_ms: Int) -> Bool:
+    if pending and now_ms - last_input_ms >= debounce_delay_ms:
+        pending = false
+        return true
+    return false
+
+let event_count = 5
+let event_times = array_new(event_count, 0)
+let event_values = array_new(event_count, 0)
+event_times[0] = 0
+event_times[1] = 40
+event_times[2] = 90
+event_times[3] = 300
+event_times[4] = 330
+event_values[0] = 10
+event_values[1] = 20
+event_values[2] = 30
+event_values[3] = 40
+event_values[4] = 50
+
+let event_index = 0
+while event_index < event_count:
+    let event_time = event_times[event_index]
+    if debounce_poll(event_time):
+        show("Debounced value: " + int_to_string(pending_value))
+    debounce_input(event_values[event_index], event_time)
+    event_index = event_index + 1
+
+let final_check_ms = event_times[event_count - 1] + debounce_delay_ms
+if debounce_poll(final_check_ms):
+    show("Debounced value: " + int_to_string(pending_value))

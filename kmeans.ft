@@ -1,0 +1,89 @@
+include "std:string"
+
+let point_count = 8
+let cluster_count = 2
+let max_iterations = 100
+let points = array_new(point_count * 2, to_float(0))
+points[0] = 1.0
+points[1] = 1.0
+points[2] = 1.5
+points[3] = 2.0
+points[4] = 3.0
+points[5] = 4.0
+points[6] = 5.0
+points[7] = 7.0
+points[8] = 3.5
+points[9] = 5.0
+points[10] = 4.5
+points[11] = 5.0
+points[12] = 3.5
+points[13] = 4.5
+points[14] = 8.0
+points[15] = 8.0
+
+let centroids = array_new(cluster_count * 2, to_float(0))
+centroids[0] = points[0]
+centroids[1] = points[1]
+centroids[2] = points[14]
+centroids[3] = points[15]
+
+let assignments = array_new(point_count, -1)
+let iteration = 0
+let changed = true
+
+while iteration < max_iterations and changed:
+    changed = false
+
+    let point = 0
+    while point < point_count:
+        let point_x = points[point * 2]
+        let point_y = points[point * 2 + 1]
+        let first_dx = point_x - centroids[0]
+        let first_dy = point_y - centroids[1]
+        let best_distance = first_dx * first_dx + first_dy * first_dy
+        let best_cluster = 0
+
+        let cluster = 1
+        while cluster < cluster_count:
+            let dx = point_x - centroids[cluster * 2]
+            let dy = point_y - centroids[cluster * 2 + 1]
+            let distance = dx * dx + dy * dy
+            if distance < best_distance:
+                best_distance = distance
+                best_cluster = cluster
+            cluster = cluster + 1
+
+        if assignments[point] != best_cluster:
+            assignments[point] = best_cluster
+            changed = true
+        point = point + 1
+
+    let coordinate_sums = array_new(cluster_count * 2, to_float(0))
+    let cluster_sizes = array_new(cluster_count, 0)
+    point = 0
+    while point < point_count:
+        let assigned_cluster = assignments[point]
+        coordinate_sums[assigned_cluster * 2] = coordinate_sums[assigned_cluster * 2] + points[point * 2]
+        coordinate_sums[assigned_cluster * 2 + 1] = coordinate_sums[assigned_cluster * 2 + 1] + points[point * 2 + 1]
+        cluster_sizes[assigned_cluster] = cluster_sizes[assigned_cluster] + 1
+        point = point + 1
+
+    let update_cluster = 0
+    while update_cluster < cluster_count:
+        if cluster_sizes[update_cluster] > 0:
+            centroids[update_cluster * 2] = coordinate_sums[update_cluster * 2] / to_float(cluster_sizes[update_cluster])
+            centroids[update_cluster * 2 + 1] = coordinate_sums[update_cluster * 2 + 1] / to_float(cluster_sizes[update_cluster])
+        update_cluster = update_cluster + 1
+
+    iteration = iteration + 1
+
+show("K-means iterations: " + int_to_string(iteration))
+let output_cluster = 0
+while output_cluster < cluster_count:
+    show("Cluster " + int_to_string(output_cluster) + " center: (" + int_to_string(to_int(centroids[output_cluster * 2] * 100.0)) + ", " + int_to_string(to_int(centroids[output_cluster * 2 + 1] * 100.0)) + ") / 100")
+    output_cluster = output_cluster + 1
+
+let point = 0
+while point < point_count:
+    show("Point " + int_to_string(point) + " -> cluster " + int_to_string(assignments[point]))
+    point = point + 1
