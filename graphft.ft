@@ -1,0 +1,112 @@
+include "std:string"
+
+let graph_max_vertices = 32
+let graph_infinity = 1000000000
+let graph_vertex_count = 0
+let graph_edges = array_new(graph_max_vertices * graph_max_vertices, 1000000000)
+let graph_distances = array_new(graph_max_vertices, 1000000000)
+let graph_visited = array_new(graph_max_vertices, 0)
+
+fn graph_init(vertex_count: Int) -> Bool:
+    if vertex_count < 1 or vertex_count > graph_max_vertices:
+        return false
+
+    graph_vertex_count = vertex_count
+    let index = 0
+    while index < graph_max_vertices * graph_max_vertices:
+        graph_edges[index] = graph_infinity
+        index = index + 1
+
+    index = 0
+    while index < graph_max_vertices:
+        graph_distances[index] = graph_infinity
+        graph_visited[index] = 0
+        index = index + 1
+
+    return true
+
+fn graph_add_edge(from_vertex: Int, to_vertex: Int, weight: Int, directed: Bool) -> Bool:
+    if from_vertex < 0 or from_vertex >= graph_vertex_count:
+        return false
+    if to_vertex < 0 or to_vertex >= graph_vertex_count:
+        return false
+    if weight < 0 or weight >= graph_infinity:
+        return false
+
+    graph_edges[from_vertex * graph_max_vertices + to_vertex] = weight
+    if not directed:
+        graph_edges[to_vertex * graph_max_vertices + from_vertex] = weight
+    return true
+
+fn graph_shortest_paths(start_vertex: Int) -> Bool:
+    if start_vertex < 0 or start_vertex >= graph_vertex_count:
+        return false
+
+    let index = 0
+    while index < graph_max_vertices:
+        graph_distances[index] = graph_infinity
+        graph_visited[index] = 0
+        index = index + 1
+    graph_distances[start_vertex] = 0
+
+    let iterations = 0
+    let can_continue = true
+    while iterations < graph_vertex_count and can_continue:
+        let closest = -1
+        let best_distance = graph_infinity
+        let candidate = 0
+        while candidate < graph_vertex_count:
+            if graph_visited[candidate] == 0 and graph_distances[candidate] < best_distance:
+                closest = candidate
+                best_distance = graph_distances[candidate]
+            candidate = candidate + 1
+
+        if closest == -1:
+            can_continue = false
+        else:
+            graph_visited[closest] = 1
+            let neighbor = 0
+            while neighbor < graph_vertex_count:
+                let edge_weight = graph_edges[closest * graph_max_vertices + neighbor]
+                if graph_visited[neighbor] == 0 and edge_weight < graph_infinity:
+                    let new_distance = graph_distances[closest] + edge_weight
+                    if new_distance < graph_distances[neighbor]:
+                        graph_distances[neighbor] = new_distance
+                neighbor = neighbor + 1
+        iterations = iterations + 1
+
+    return true
+
+let setup_ok = graph_init(6)
+if setup_ok:
+    setup_ok = graph_add_edge(0, 1, 7, false)
+if setup_ok:
+    setup_ok = graph_add_edge(0, 2, 9, false)
+if setup_ok:
+    setup_ok = graph_add_edge(0, 5, 14, false)
+if setup_ok:
+    setup_ok = graph_add_edge(1, 2, 10, false)
+if setup_ok:
+    setup_ok = graph_add_edge(1, 3, 15, false)
+if setup_ok:
+    setup_ok = graph_add_edge(2, 3, 11, false)
+if setup_ok:
+    setup_ok = graph_add_edge(2, 5, 2, false)
+if setup_ok:
+    setup_ok = graph_add_edge(3, 4, 6, false)
+if setup_ok:
+    setup_ok = graph_add_edge(4, 5, 9, false)
+if setup_ok:
+    setup_ok = graph_shortest_paths(0)
+
+if setup_ok:
+    show("Dijkstra distances from vertex 0:")
+    let vertex = 0
+    while vertex < graph_vertex_count:
+        if graph_distances[vertex] == graph_infinity:
+            show("Vertex " + int_to_string(vertex) + ": unreachable")
+        else:
+            show("Vertex " + int_to_string(vertex) + ": " + int_to_string(graph_distances[vertex]))
+        vertex = vertex + 1
+else:
+    show("Graph setup failed: check vertex count, endpoints, and non-negative weights")

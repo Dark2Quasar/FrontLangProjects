@@ -1,0 +1,49 @@
+# ==============================================================================
+# FrontLang v1.3.0 Verification: std:playnum + std:data
+# ==============================================================================
+
+include "std:playnum"
+include "std:data"
+
+fn main() -> Int:
+    show("=== 1. std:playnum (NumPy-style NDArray) ===")
+    let a = pn_array([1.0, 2.0, 3.0, 4.0])
+    let b = pn_linspace(0.0, 1.5, 4)
+    let sum_ab = pn_add(a, b)
+    show("a + b:", pn_to_string(sum_ab))
+    show("Sum:", pn_sum(sum_ab), "Mean:", pn_mean(sum_ab), "Std:", pn_std(sum_ab))
+
+    let m1 = pn_array2d([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2, 3)
+    let m2 = pn_array2d([7.0, 8.0, 9.0, 1.0, 2.0, 3.0], 3, 2)
+    let prod = pn_matmul(m1, m2)
+    show("MatMul 2x2:\n" + pn_to_string(prod))
+    show("Transpose 3x2:\n" + pn_to_string(pn_transpose(m1)))
+
+    show("")
+    show("=== 2. std:data (Pandas-style DataFrame & Series) ===")
+    let csv = "name,dept,salary\nAlice,Eng,120\nBob,Sales,80\nCharlie,Eng,150\nDiana,Sales,90"
+    let df = df_from_csv(csv)
+    show("Info:", df_info(df))
+    show("Table:\n" + df_to_string(df))
+
+    let eng = df_filter_eq(df, "dept", "Eng")
+    show("Eng Count:", eng.nrows, "Eng Mean Salary:", df_col_mean(eng, "salary"))
+
+    let sorted = df_sort_values(df, "salary", false)
+    show("Top Earner:", df_loc(sorted, 0, "name"), df_loc(sorted, 0, "salary"))
+
+    let summary = df_groupby_mean(df, "dept", "salary")
+    show("GroupBy Dept Mean:\n" + df_to_string(summary))
+
+    let desc = df_describe(df)
+    show("Describe:\n" + df_to_string(desc))
+
+    show("")
+    show("=== 3. Combined: DataFrame Column -> PlayNum NDArray ===")
+    let salaries = series_to_floats(df_col(df, "salary"))
+    let sal_arr = pn_array(salaries)
+    let boosted = pn_scale(sal_arr, 1.10)
+    show("10% Raise Salaries:", pn_to_string(boosted))
+    show("New Total Payroll:", pn_sum(boosted))
+
+    return 0

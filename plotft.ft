@@ -1,0 +1,107 @@
+include "std:gui"
+include "std:game"
+include "std:string"
+
+let plot_max_points = 100
+let plot_point_count = 0
+let plot_x_values = array_new(plot_max_points, to_float(0))
+let plot_y_values = array_new(plot_max_points, to_float(0))
+let plot_min_x = to_float(0)
+let plot_max_x = to_float(1)
+let plot_min_y = to_float(0)
+let plot_max_y = to_float(1)
+
+fn plot_set_bounds(min_x: Float, max_x: Float, min_y: Float, max_y: Float) -> Bool:
+    if max_x <= min_x or max_y <= min_y:
+        return false
+    plot_min_x = min_x
+    plot_max_x = max_x
+    plot_min_y = min_y
+    plot_max_y = max_y
+    return true
+
+fn plot_clear():
+    plot_point_count = 0
+
+fn plot_add_point(x: Float, y: Float) -> Bool:
+    if plot_point_count >= plot_max_points:
+        return false
+    plot_x_values[plot_point_count] = x
+    plot_y_values[plot_point_count] = y
+    plot_point_count = plot_point_count + 1
+    return true
+
+fn plot_screen_x(value: Float, left: Int, width: Int) -> Int:
+    let fraction = (value - plot_min_x) / (plot_max_x - plot_min_x)
+    return left + to_int(fraction * to_float(width))
+
+fn plot_screen_y(value: Float, top: Int, height: Int) -> Int:
+    let fraction = (value - plot_min_y) / (plot_max_y - plot_min_y)
+    return top + height - to_int(fraction * to_float(height))
+
+fn plot_draw_axes(left: Int, top: Int, width: Int, height: Int, title: String, x_label: String, y_label: String):
+    let grid_color = color_rgb(65, 72, 88)
+    let axis_color = color_rgb(220, 225, 235)
+    let text_color = color_rgb(235, 238, 245)
+    let grid_line = 0
+    while grid_line <= 4:
+        let grid_y = top + (height * grid_line) / 4
+        gui_draw_line(left, grid_y, left + width, grid_y, grid_color)
+        grid_line = grid_line + 1
+
+    gui_draw_line(left, top, left, top + height, axis_color)
+    gui_draw_line(left, top + height, left + width, top + height, axis_color)
+    gui_draw_text(title, left, top - 28, 1, text_color)
+    gui_draw_text(x_label, left + width / 2, top + height + 24, 1, text_color)
+    gui_draw_text(y_label, left - 42, top - 18, 1, text_color)
+
+fn plot_draw_line(left: Int, top: Int, width: Int, height: Int, title: String, x_label: String, y_label: String):
+    plot_draw_axes(left, top, width, height, title, x_label, y_label)
+    let line_color = color_rgb(70, 190, 255)
+    let point = 1
+    while point < plot_point_count:
+        let x1 = plot_screen_x(plot_x_values[point - 1], left, width)
+        let y1 = plot_screen_y(plot_y_values[point - 1], top, height)
+        let x2 = plot_screen_x(plot_x_values[point], left, width)
+        let y2 = plot_screen_y(plot_y_values[point], top, height)
+        gui_draw_line(x1, y1, x2, y2, line_color)
+        point = point + 1
+
+fn plot_draw_scatter(left: Int, top: Int, width: Int, height: Int, title: String, x_label: String, y_label: String):
+    plot_draw_axes(left, top, width, height, title, x_label, y_label)
+    let point_color = color_rgb(255, 155, 75)
+    let point = 0
+    while point < plot_point_count:
+        let x = plot_screen_x(plot_x_values[point], left, width)
+        let y = plot_screen_y(plot_y_values[point], top, height)
+        gui_draw_circle(x, y, 4, point_color)
+        point = point + 1
+
+fn main() -> Int:
+    let window_width = 800
+    let window_height = 600
+    let bounds_ok = plot_set_bounds(to_float(0), to_float(6), to_float(0), to_float(10))
+    if not bounds_ok:
+        return 1
+
+    plot_add_point(to_float(0), to_float(2))
+    plot_add_point(to_float(1), to_float(4))
+    plot_add_point(to_float(2), to_float(3))
+    plot_add_point(to_float(3), to_float(7))
+    plot_add_point(to_float(4), to_float(6))
+    plot_add_point(to_float(5), to_float(9))
+
+    gui_init_window(window_width, window_height, "FrontLang PlotFT demo")
+    let running = true
+    while running and not gui_window_should_close():
+        gui_poll_events()
+        gui_begin_frame()
+        gui_clear(color_rgb(24, 28, 38))
+        plot_draw_line(100, 100, 620, 400, "Sample line plot", "x", "y")
+        gui_draw_text("Press ESC to close", 20, 20, 1, color_rgb(190, 195, 205))
+        gui_end_frame()
+        if gui_is_key_down(KEY_ESCAPE):
+            running = false
+
+    gui_close_window()
+    return 0
